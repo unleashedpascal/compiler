@@ -168,7 +168,7 @@ general_t_objectpath_local=01033_T_$1: Using local object path: $2
 #
 # Scanner
 #
-# 02122 is the last used one
+# 02125 is the last used one
 #
 % \section{Scanner messages.}
 % This section lists the messages that the scanner emits. The scanner takes
@@ -494,6 +494,17 @@ scan_f_unterminated_multiline_string=02119_F_Unterminated multi-line string star
 scan_e_improperly_indented_multiline_string=02120_E_Incorrectly indented multi-line string (need $1 whitespace chars) starting at line $2, column $3.
 % The multi-line string does not have the proper indentation, every line
 % must have at least the number of spaces as in the last line.
+scan_e_empty_multiline_string=02123_E_Empty multi-line string starting at line $1, column $2.
+% A multi-line string delimited by quotes must have at least one line between
+% the opening and the closing quotes.
+scan_e_text_before_multiline_string_end=02124_E_Only whitespace is allowed before the closing quotes of the multi-line string starting at line $1, column $2.
+% The line with the closing quotes of a multi-line string delimited by quotes
+% may contain only whitespace before the closing quotes. To use the closing
+% quotes in the text of the string, use more quotes to open and close the string.
+scan_e_inconsistent_multiline_string_indent=02125_E_Inconsistent indentation characters in multi-line string starting at line $1, column $2.
+% The indentation of each line of a multi-line string delimited by quotes must
+% consist of the same whitespace characters as the indentation of the closing quotes,
+% for example tabs and spaces cannot be mixed.
 %\end{description}
 #
 # Parser
