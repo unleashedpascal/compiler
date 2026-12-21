@@ -386,6 +386,17 @@ uses
         result:=sym;
       end;
 
+    { a generic declared inside a specialization pairs with a generic in
+      the generic of its owner (see insert_generic_parameter_types); that
+      one belongs to the unit the tokens come from }
+    function generic_template(def:tstoreddef):tstoreddef;
+      begin
+        result:=def;
+        while df_specialization in result.defoptions do
+          result:=result.genericdef;
+      end;
+
+
     procedure maybe_add_waiting_unit(tt:tdef);
     { called only by a pas module when specializing or inlining, not by a ppu module }
       var
@@ -2224,7 +2235,7 @@ uses
                     current_specializedef:=nil;
                   end;
 
-                maybe_add_waiting_unit(genericdef);
+                maybe_add_waiting_unit(generic_template(genericdef));
 
                 { First a new sym so we can reuse this specialization and
                   references to this specialization can be handled }
@@ -2260,7 +2271,7 @@ uses
                   internalerror(2012051202);
                 oldcurrent_filepos:=current_filepos;
                 { use the index the module got from the current compilation process }
-                current_filepos.moduleindex:=hmodule.moduleid;
+                current_filepos.moduleindex:=find_module_from_symtable(generic_template(genericdef).owner).moduleid;
                 current_tokenpos:=current_filepos;
                 if parse_generic then
                   begin
@@ -2770,7 +2781,19 @@ uses
           include(def.defoptions,df_specialization)
         else
           if genericlist.count>0 then
-            include(def.defoptions,df_generic);
+            begin
+              include(def.defoptions,df_generic);
+              { a generic declared inside a specialization pairs with the
+                generic of the same name in the generic of its owner }
+              if (def.typ in [recorddef,objectdef]) and
+                 (df_specialization in def.defoptions) then
+                begin
+                  sym:=tsym(tabstractrecorddef(tstoreddef(def.owner.defowner).genericdef).symtable.find(tabstractrecorddef(def).objname^));
+                  if not assigned(sym) or (sym.typ<>typesym) then
+                    internalerror(2026122101);
+                  def.genericdef:=tstoreddef(ttypesym(sym).typedef);
+                end;
+            end;
 
         case def.typ of
           recorddef,objectdef: st:=tabstractrecorddef(def).symtable;
@@ -3067,7 +3090,7 @@ uses
       if not assigned(genericdef.owner) then
         hmodule:=current_module
       else
-        hmodule:=find_module_from_symtable(genericdef.owner);
+        hmodule:=find_module_from_symtable(generic_template(tstoreddef(genericdef)).owner);
       if hmodule=nil then
         internalerror(200705152);
       { collect all unit syms in the generic's unit as we need to establish
@@ -3194,7 +3217,7 @@ uses
         result:=true;
         hmodule:=nil;
         if assigned(def.genericdef) then
-          hmodule:=find_module_from_symtable(def.genericdef.owner)
+          hmodule:=find_module_from_symtable(generic_template(def.genericdef).owner)
         else if not (df_internal in def.defoptions) then
           internalerror(201202041);
         for i:=0 to def.symtable.DefList.Count-1 do
@@ -3226,7 +3249,8 @@ uses
                process_procdef(tprocdef(hp),hmodule);
              end
            else
-             if hp.typ in [objectdef,recorddef] then
+             if (hp.typ in [objectdef,recorddef]) and
+                not tstoreddef(hp).is_generic then
                { generate code for subtypes as well }
                result:=process_abstractrecorddef(tabstractrecorddef(hp)) and result;
          end;

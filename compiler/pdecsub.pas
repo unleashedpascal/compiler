@@ -1360,7 +1360,8 @@ implementation
               end;
             if (df_specialization in pd.struct.defoptions) then
               begin
-                if assigned(current_specializedef) then
+                if assigned(current_specializedef) or
+                   (df_generic in pd.struct.defoptions) then
                   begin
                     include(pd.defoptions,df_specialization);
                     { Find corresponding genericdef, we need it later to
@@ -1401,6 +1402,10 @@ implementation
                     if not assigned(pd.genericdef) or
                        (pd.genericdef.typ<>procdef) then
                       internalerror(200512115);
+                    { the method of a generic declared inside a specialization
+                      has no tokens, they are kept by its own generic }
+                    while df_specialization in pd.genericdef.defoptions do
+                      pd.genericdef:=tstoreddef(pd.genericdef).genericdef;
                   end
                 else if assigned(genericdef) then
                   { nested generic method specialization: genericdef was passed

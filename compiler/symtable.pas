@@ -3735,6 +3735,15 @@ implementation
           end
         else
           curstruct:=current_structdef;
+        { a generic declared inside a specialization has a generic of its own }
+        while df_specialization in symownerdef.defoptions do
+          symownerdef:=tabstractrecorddef(symownerdef.genericdef);
+        if assigned(contextobjdef) then
+          while df_specialization in contextobjdef.defoptions do
+            contextobjdef:=tabstractrecorddef(contextobjdef.genericdef);
+        if assigned(curstruct) then
+          while df_specialization in curstruct.defoptions do
+            curstruct:=tabstractrecorddef(curstruct.genericdef);
         { specializations might belong to a localsymtable or parasymtable }
         nonlocalst:=symownerdef.owner;
         if tstoreddef(symownerdef).is_specialization then
