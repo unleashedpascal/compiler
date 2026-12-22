@@ -3180,6 +3180,7 @@ type
         f         : file;
         filebytes : longint;
         bytesread : longint;
+        oldfilemode : byte;
       begin
         result := false;
         varname := '';
@@ -3214,9 +3215,12 @@ type
             exit;
           end;
         assign(f, foundfile);
+        oldfilemode := filemode;
+        filemode := $40;
         {$push}{$i-}
         reset(f, 1);
         {$pop}
+        filemode := oldfilemode;
         if IOResult <> 0 then
           begin
             Message1(scan_f_cannot_open_includefile, foundfile);
