@@ -2415,6 +2415,32 @@ implementation
            if assigned(arrdef) then
              begin
                symtablestack.pop(arrdef.symtable);
+               { a function reference without a type declaration is
+                 converted to its interface here }
+               if (tt2.typ=procvardef) and
+                  (po_is_function_ref in tprocvardef(tt2).procoptions) and
+                  not assigned(tt2.typesym) then
+                 begin
+                   if not (m_function_references in current_settings.modeswitches) and
+                       not (po_is_block in tprocvardef(tt2).procoptions) then
+                     Message(sym_e_error_in_type_def)
+                   else
+                     begin
+                       { inside a specialization the interface pairs with
+                         the one of the generic array }
+                       if assigned(genericdef) and (genericdef.typ=arraydef) then
+                         begin
+                           hdef:=genericdef;
+                           while tarraydef(hdef).elementdef.typ=arraydef do
+                             hdef:=tarraydef(hdef).elementdef;
+                           if is_funcref(tarraydef(hdef).elementdef) then
+                             tstoreddef(tt2).genericdef:=tstoreddef(tarraydef(hdef).elementdef);
+                         end;
+                       adjust_funcref(tt2,nil,nil);
+                       if current_scanner.replay_stack_depth=0 then
+                         tt2.register_def;
+                     end;
+                 end;
                arrdef.elementdef:=tt2;
                if is_packed and
                   is_managed_type(tt2) then
