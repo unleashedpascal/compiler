@@ -40,12 +40,11 @@ A textblock literal (the form Delphi 11 introduced). The block is self-contained
 
 ```pascal
 const
-  REPORT =
-    '''
-    sum     = %d
-    largest = %d
-    avg     = %.2f
-    ''';
+  REPORT = '''
+  sum     = %d
+  largest = %d
+  avg     = %.2f
+  ''';
 ```
 
 Properties:
@@ -56,11 +55,9 @@ Properties:
 - The block as a whole is one string value and composes in expressions like any literal, but a `+` cannot appear inside the block. To splice a variable mid-text, close the block, concatenate, and reopen a fresh one:
 
   ```pascal
-  var s :=
-    '''
-    Hello,
-    '''
-    + ' ' + name + `!`;
+  var s := '''
+  Hello,
+  ''' + ' ' + name + `!`;
   ```
 
 ## Companion directives
@@ -139,10 +136,9 @@ const
 |      inventory report      |
 +----------------------------+`;
 
-  ROW =
-    '''
-    | %-16s | %7d |
-    ''';
+  ROW = '''
+  | %-16s | %7d |
+  ''';
 
 begin
   writeln(BANNER);
