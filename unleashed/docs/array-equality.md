@@ -19,6 +19,7 @@ Two arrays are equal when their lengths match and elements compare equal pairwis
 - **Kind is ignored** - static, dynamic, open array parameter and literal all compare with each other freely.
 - **Length is checked first.** Different lengths short-circuit to `false` without touching a single element.
 - Elements are compared from the first index up, and the comparison stops at the first difference.
+- **Each operand is evaluated once**, left first. `make() = make()` calls `make()` twice, whatever the array length.
 
 `a <> b` is exactly `not (a = b)`.
 
