@@ -331,6 +331,57 @@ const
       addstatement(cmpstatements,ctemprefnode.create(resultvar));
     end;
 
+  function create_compare_array_node_once(arr1,arr2:tnode): tnode;
+
+      function needs_temp(arr:tnode):boolean;
+        begin
+          result:=(arr.nodetype<>arrayconstructorn) and
+            not is_open_array(arr.resultdef) and
+            might_have_sideeffects(arr);
+        end;
+
+      procedure create_temp(var statements:tstatementnode;var arr:tnode;out temp:ttempcreatenode);
+        begin
+          temp:=ctempcreatenode.create(arr.resultdef,arr.resultdef.size,tt_persistent,false);
+          addstatement(statements,temp);
+          addstatement(statements,cassignmentnode.create(ctemprefnode.create(temp),arr.getcopy));
+          arr:=ctemprefnode.create(temp);
+        end;
+
+    var
+      statements:tstatementnode;
+      temp1,temp2,resultvar:ttempcreatenode;
+    begin
+      if not needs_temp(arr1) and not needs_temp(arr2) then
+        begin
+          result:=create_compare_array_node(arr1,arr2);
+          exit;
+        end;
+      temp1:=nil;
+      temp2:=nil;
+      result:=internalstatements(statements);
+      if needs_temp(arr1) then
+        create_temp(statements,arr1,temp1);
+      if needs_temp(arr2) then
+        create_temp(statements,arr2,temp2);
+      resultvar:=ctempcreatenode.create(pasbool1type,pasbool1type.size,tt_persistent,true);
+      addstatement(statements,resultvar);
+      addstatement(statements,cassignmentnode.create(ctemprefnode.create(resultvar),
+        create_compare_array_node(arr1,arr2)));
+      if assigned(temp1) then
+        begin
+          addstatement(statements,ctempdeletenode.create(temp1));
+          arr1.free;
+        end;
+      if assigned(temp2) then
+        begin
+          addstatement(statements,ctempdeletenode.create(temp2));
+          arr2.free;
+        end;
+      addstatement(statements,ctempdeletenode.create_normal_temp(resultvar));
+      addstatement(statements,ctemprefnode.create(resultvar));
+    end;
+
     constructor taddnode.create(tt : tnodetype;l,r : tnode);
       begin
          inherited create(tt,l,r);
@@ -2704,7 +2755,7 @@ const
             (left.resultdef.typ=arraydef) and (right.resultdef.typ=arraydef) and
             (left.nodetype<>stringconstn) and (right.nodetype<>stringconstn) then
            begin
-             result:=create_compare_array_node(left, right);
+             result:=create_compare_array_node_once(left, right);
              if nodetype=unequaln then
                result:=cnotnode.create(result);
              typecheckpass(result);
