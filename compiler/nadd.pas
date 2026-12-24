@@ -2548,6 +2548,25 @@ const
               inserttypeconv(n,adef);
           end;
 
+        function dynarray_elements_compatible(def1,def2:tdef):boolean;
+
+          function same_layout(def_from,def_to:tdef):boolean;
+            var
+              doconv : tconverttype;
+              pd : tprocdef;
+              eq : tequaltype;
+            begin
+              eq:=compare_defs_ext(def_from,def_to,nothingn,doconv,pd,[]);
+              result:=(eq>=te_equal) or
+                ((eq>te_incompatible) and (doconv=tc_equal));
+            end;
+
+          begin
+            def1:=tarraydef(def1).elementdef;
+            def2:=tarraydef(def2).elementdef;
+            result:=same_layout(def1,def2) or same_layout(def2,def1);
+          end;
+
         function maybe_convert_to_insert:tnode;
 
           function element_count(arrconstr: tarrayconstructornode):asizeint;
@@ -3717,6 +3736,9 @@ const
                   result:=maybe_convert_to_insert;
                   if assigned(result) then
                     exit;
+                  if is_dynamic_array(ld) and is_dynamic_array(rd) and
+                     not dynarray_elements_compatible(ld,rd) then
+                    CGMessage3(type_e_operator_not_supported_for_types,node2opstr(nodetype),ld.typename,rd.typename);
                   if not(is_dynamic_array(ld)) then
                     inserttypeconv(left,rd);
                   if not(is_dynamic_array(rd)) then
